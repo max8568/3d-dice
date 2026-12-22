@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import spec from '../src/die-spec.json';
+import { FACES } from '../src/faces';
 
 const face = (value: number) => spec.faces.find((f) => f.value === value)!;
 const cross = (a: number[], b: number[]) => [
@@ -27,6 +28,42 @@ describe('骰子規格', () => {
       expect(f.pips).toHaveLength(f.value);
       expect(dot(cross(f.u, f.v), f.normal)).toBe(1);
       expect(f.pipColor).toBe(f.value === 1 || f.value === 4 ? '#D0021B' : '#1A1A1A');
+    }
+  });
+});
+
+describe('左旋骰子', () => {
+  const left = (value: number) => FACES.left.find((f) => f.value === value)!;
+
+  it('對面相加為 7', () => {
+    for (const f of FACES.left) {
+      const opposite = FACES.left.find((g) => dot(f.normal, g.normal) === -1)!;
+      expect(f.value + opposite.value).toBe(7);
+    }
+  });
+
+  it('1、2、3 從外側看是順時針', () => {
+    expect(dot(left(1).normal, cross(left(2).normal, left(3).normal))).toBe(-1);
+  });
+
+  it('axis 和 normal 是同一個方向', () => {
+    for (const f of FACES.left) {
+      expect(f.normal['XYZ'.indexOf(f.axis[1])]).toBe(f.axis[0] === '+' ? 1 : -1);
+    }
+  });
+
+  it('每個點都是右旋的鏡像：X 和 Z 對調', () => {
+    const points = (faces: typeof FACES.left, value: number) => {
+      const { normal, u, v, pips } = faces.find((f) => f.value === value)!;
+      return pips.map(([a, b]) => [0, 1, 2].map((i) => normal[i] / 2 + u[i] * a + v[i] * b));
+    };
+    for (const { value } of spec.faces) {
+      const mirrored = points(FACES.right, value).map(([x, y, z]) => [z, y, x]);
+      const actual = points(FACES.left, value);
+      expect(actual).toHaveLength(value);
+      for (const p of mirrored) {
+        expect(Math.min(...actual.map((q) => Math.hypot(...q.map((c, i) => c - p[i])))), `${value} 點`).toBeLessThan(1e-9);
+      }
     }
   });
 });

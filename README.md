@@ -16,7 +16,8 @@
 | 左鍵拖曳時按住 Ctrl 和 X、Y 或 Z | 只沿那一軸移動，Y 是調整高度 |
 | 右鍵拖曳 | 平移鏡頭 |
 | 滾輪，或按住中鍵上下拖曳 | 縮放 |
-| 新增骰子 | 最多 9 顆 |
+| 新增右旋 | 加一顆右旋骰子：1 朝上時，2 在左、3 在右。兩種合計最多 9 顆 |
+| 新增左旋 | 加一顆左旋骰子：1 朝上時，2 在右、3 在左 |
 | 刪除骰子 | 刪除選取的那顆，沒有選取時刪除最後新增的 |
 | 複製 JSON | 複製右側視窗的內容 |
 
@@ -39,7 +40,7 @@ npm run build      # 產生 dist/index.html
 npm run e2e        # 用本機 Chrome 實際操作，要先 build
 ```
 
-點的位置、大小、深度和圓角在 `src/die-spec.json`。改完要用 Blender 重新產生模型，再 build：
+點的位置、大小、深度和圓角在 `src/die-spec.json`，寫的是右旋骰子；左旋由程式左右翻轉產生，不用另外改。改完要用 Blender 重新產生模型，再 build：
 
 ```
 blender --background --factory-startup --python blender/make_dice.py

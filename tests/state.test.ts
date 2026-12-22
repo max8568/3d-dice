@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import type { Handedness } from '../src/faces';
 import type { Quat, Vec3 } from '../src/layout';
 import { describeDice, formatJson, type DiceJson, type View } from '../src/state';
 import { add, cross, dot, normalize, random, rotate, scale, sub } from './geometry';
 
 const view: View = { width: 1180, height: 900, position: [4, 3, 5], target: [0, 0, 0], fov: 40 };
-const die = (id: number, center: Vec3, quaternion: Quat) => ({ id, center, quaternion });
+const die = (id: number, center: Vec3, quaternion: Quat, handedness: Handedness = 'right') =>
+  ({ id, handedness, center, quaternion });
 const values = (json: DiceJson, i = 0) => json.dice[i].visibleFaces.map((f) => f.value);
 
 /** 只用 JSON 裡的鏡頭資料，把空間中的點換算成像素。 */
@@ -31,14 +33,21 @@ describe('看得見的面', () => {
     const half = Math.SQRT1_2;
     expect(values(describeDice([die(1, [0, 0, 0], [0, half, 0, half])], view))).toEqual([1, 2, 4]);
   });
+
+  it.each([['right', '左'], ['left', '右']] as const)('%s：1 朝上時，2 在 3 的%s邊', (handedness, side) => {
+    const json = describeDice([die(1, [0, 0, 0], [0, 0, 0, 1], handedness)], view);
+    expect(values(json)).toEqual([1, 2, 3]);
+    const [, two, three] = json.dice[0].visibleFaces.map(({ corners }) => corners.reduce((sum, [x]) => sum + x, 0));
+    expect(two < three ? '左' : '右').toBe(side);
+  });
 });
 
 describe('畫面座標', () => {
-  it('跟只用 JSON 的角度和鏡頭重新計算的結果一致', () => {
+  it.each(['right', 'left'] as const)('%s：跟只用 JSON 的角度和鏡頭重新計算的結果一致', (handedness) => {
     const rng = random(7);
     for (let n = 0; n < 200; n++) {
       const pan: Vec3 = [rng() - 0.5, rng() - 0.5, rng() - 0.5];
-      const json = describeDice([die(1, [1.2, 0, -1.2], randomQuat(rng))], {
+      const json = describeDice([die(1, [1.2, 0, -1.2], randomQuat(rng), handedness)], {
         ...view,
         position: add(view.position, pan),
         target: pan,
@@ -46,7 +55,7 @@ describe('畫面座標', () => {
       const [d] = json.dice;
       expect(d.visibleFaces.length).toBeGreaterThan(0);
       for (const face of d.visibleFaces) {
-        const axisName = Object.entries(json.model.facesAtZeroRotation).find(([, v]) => v === face.value)![0];
+        const axisName = Object.entries(json.model.facesAtZeroRotation[d.handedness]).find(([, v]) => v === face.value)![0];
         const axis = 'XYZ'.indexOf(axisName[1]);
         const sign = axisName[0] === '+' ? 1 : -1;
         const expected = [[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([a, b]) => {
@@ -99,6 +108,16 @@ describe('其他欄位', () => {
     }
   });
 
+  it('標明每一顆是左旋還是右旋', () => {
+    const q: Quat = [0, 0, 0, 1];
+    const json = describeDice([die(1, [0, 0, 0], q, 'right'), die(2, [1.2, 0, 0], q, 'left')], view);
+    expect(json.dice.map((d) => d.handedness)).toEqual(['right', 'left']);
+    expect(json.model.facesAtZeroRotation).toEqual({
+      right: { '+Y': 1, '+Z': 2, '+X': 3, '-X': 4, '-Z': 5, '-Y': 6 },
+      left: { '+Y': 1, '+X': 2, '+Z': 3, '-Z': 4, '-X': 5, '-Y': 6 },
+    });
+  });
+
   it('drawOrder 由遠到近', () => {
     const q: Quat = [0, 0, 0, 1];
     const json = describeDice([die(1, [0, 0, 0], q), die(2, [1.2, 0, 1.2], q), die(3, [-1.2, 0, -1.2], q)], view);
@@ -117,6 +136,7 @@ describe('其他欄位', () => {
     const { conventions } = describeDice([], view);
     expect(conventions.screen).toContain('CSS pixels');
     expect(conventions.size).toContain('edge length');
+    expect(conventions.handedness).toContain('counterclockwise');
     expect(conventions.pips).toContain('size * pipDiameterPerEdge');
   });
 

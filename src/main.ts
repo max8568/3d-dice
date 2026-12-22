@@ -14,7 +14,7 @@ const BUTTON_BIT = { [LEFT]: 1, [MIDDLE]: 4, [RIGHT]: 2 } as Record<number, numb
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('view');
-const addButton = $<HTMLButtonElement>('add');
+const addButtons = { right: $<HTMLButtonElement>('add-right'), left: $<HTMLButtonElement>('add-left') };
 const removeButton = $<HTMLButtonElement>('remove');
 const copyButton = $<HTMLButtonElement>('copy');
 const output = $('json');
@@ -120,15 +120,19 @@ function setAxisKey(code: string, down: boolean) {
 
 function updateButtons() {
   const count = world.dice().length;
-  addButton.disabled = count === MAX_DICE;
-  addButton.title = addButton.disabled ? `最多 ${MAX_DICE} 顆` : '';
+  for (const button of Object.values(addButtons)) {
+    button.disabled = count === MAX_DICE;
+    button.title = button.disabled ? `最多 ${MAX_DICE} 顆` : '';
+  }
   removeButton.disabled = count === 0;
 }
 
-addButton.addEventListener('click', () => {
-  world.add();
-  updateButtons();
-});
+for (const handedness of ['right', 'left'] as const) {
+  addButtons[handedness].addEventListener('click', () => {
+    world.add(handedness);
+    updateButtons();
+  });
+}
 
 removeButton.addEventListener('click', () => {
   const id = selected ?? Math.max(...world.dice().map((d) => d.id));

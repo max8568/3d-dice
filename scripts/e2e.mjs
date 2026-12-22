@@ -415,8 +415,8 @@ const cases = {
 
   async '只用 JSON 重畫：移動過的三顆'(app) {
     const { page } = app;
-    await page.click('#add');
-    await page.click('#add');
+    await page.click('#add-right');
+    await page.click('#add-right');
     await app.drag('left', await app.centerOf(1), [40, 50], 200);
     await page.keyboard.down('Control');
     await app.drag('left', await app.centerOf(3), [130, 150], 300);
@@ -460,7 +460,7 @@ const cases = {
     }
     // 9 顆都放上去時，預設畫面不會被功能列蓋到
     await page.setViewportSize({ width: 1440, height: 860 });
-    for (let i = 0; i < 8; i++) await page.click('#add');
+    for (let i = 0; i < 8; i++) await page.click('#add-right');
     const lowest = Math.max(...(await app.settle()).dice.flatMap((d) => d.visibleFaces.flatMap((f) => f.corners.map((c) => c[1]))));
     const { y: toolbarTop } = await page.locator('.toolbar').boundingBox();
     assert.ok(lowest <= toolbarTop + 8, `骰子底部 ${lowest}，功能列上緣 ${toolbarTop}`);
@@ -631,17 +631,73 @@ const cases = {
     await expectChange('− 是縮小', 1);
   },
 
+  async '新增左旋和新增右旋，各自加入那一種骰子'(app) {
+    const { page } = app;
+    assert.deepEqual((await app.settle()).dice.map((d) => d.handedness), ['right']);
+    await page.click('#add-left');
+    await page.click('#add-right');
+    const json = await app.settle();
+    assert.deepEqual(json.dice.map((d) => d.handedness), ['right', 'left', 'right']);
+    // 1 朝上時，右旋的 2 在 3 的左邊，左旋的 2 在 3 的右邊
+    for (const die of json.dice) {
+      const x = (value) => die.visibleFaces.find((f) => f.value === value).corners.reduce((sum, c) => sum + c[0], 0);
+      assert.equal(x(2) < x(3), die.handedness === 'right');
+    }
+  },
+
+  async '左旋骰子一樣可以點選、轉動、刪除'(app) {
+    const { page } = app;
+    await page.click('#add-left');
+    const before = await app.settle();
+    await app.drag('left', await app.centerOf(2), [40, 30], 200);
+    const after = await app.settle();
+    assert.notDeepEqual(byId(after, 2).rotation, byId(before, 2).rotation);
+    assert.deepEqual(byId(after, 1), byId(before, 1));
+    await page.click('#remove');
+    assert.deepEqual((await app.settle()).dice.map((d) => d.id), [1]);
+  },
+
+  async '只用 JSON 重畫：一顆左旋，轉到每一面都朝上過'(app) {
+    const { page } = app;
+    await page.click('#add-left');
+    await app.settle();
+    await page.mouse.click(...(await app.centerOf(1)));
+    await page.click('#remove');
+    const seen = new Set();
+    const notes = [];
+    for (const [i, move] of [[25, 20], [150, 60], [140, -50], [30, 190], [60, 170]].entries()) {
+      await app.drag('left', await app.centerOf(2), move, 200);
+      await page.mouse.click(60, 60);
+      (await app.settle()).dice[0].visibleFaces.forEach((f) => seen.add(f.value));
+      notes.push(await compare(app, `一顆左旋-${i + 1}`));
+    }
+    assert.equal(seen.size, 6, `只看到 ${[...seen]}`);
+    return notes.at(-1);
+  },
+
+  async '只用 JSON 重畫：左旋和右旋混放'(app) {
+    const { page } = app;
+    for (const id of ['#add-left', '#add-right', '#add-left']) await page.click(id);
+    for (const [id, move] of [[1, [40, 50]], [2, [-70, 40]], [3, [60, -50]], [4, [50, 70]]]) {
+      await app.settle();
+      await app.drag('left', await app.centerOf(id), move, 200);
+    }
+    await page.mouse.click(60, 60);
+    return compare(app, '左旋和右旋混放');
+  },
+
   async '新增到 9 顆為止，刪到 0 顆為止'(app) {
     const { page } = app;
-    for (let i = 0; i < 12; i++) await page.click('#add', { force: true });
+    for (let i = 0; i < 12; i++) await page.click('#add-right', { force: true });
     assert.equal((await app.settle()).dice.length, 9);
-    assert.ok(await page.isDisabled('#add'));
+    assert.ok(await page.isDisabled('#add-right'));
+    assert.ok(await page.isDisabled('#add-left'));
     await page.click('#remove');
     assert.deepEqual((await app.settle()).dice.map((d) => d.id), [1, 2, 3, 4, 5, 6, 7, 8]);
     for (let i = 0; i < 8; i++) await page.click('#remove');
     assert.deepEqual((await app.settle()).dice, []);
     assert.ok(await page.isDisabled('#remove'));
-    await page.click('#add');
+    await page.click('#add-right');
     assert.equal((await app.settle()).dice.length, 1);
   },
 
@@ -661,8 +717,8 @@ const cases = {
 
   async '刪除點選的那一顆'(app) {
     const { page } = app;
-    await page.click('#add');
-    await page.click('#add');
+    await page.click('#add-right');
+    await page.click('#add-right');
     await app.settle();
     await page.mouse.click(...(await app.centerOf(2)));
     await page.click('#remove');
@@ -691,7 +747,7 @@ const cases = {
 
   async '只用 JSON 重畫：五顆，含平移與縮放'(app) {
     const { page } = app;
-    for (let i = 0; i < 4; i++) await page.click('#add');
+    for (let i = 0; i < 4; i++) await page.click('#add-right');
     await page.click('#zoom-in');
     await app.drag('right', [100, 100], [-40, -30]);
     for (const [id, move] of [[1, [60, 80]], [2, [-90, 30]], [3, [80, -40]], [4, [50, 50]], [5, [-60, -70]]]) {

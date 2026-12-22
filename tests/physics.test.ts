@@ -23,6 +23,13 @@ describe('新增與刪除', () => {
     });
   });
 
+  it('左旋和右旋可以混放，刪除其中一顆不影響其他顆', async () => {
+    const world = await DiceWorld.create();
+    for (const handedness of ['right', 'left', 'left', 'right'] as const) world.add(handedness);
+    world.remove(2);
+    expect(world.dice().map((d) => [d.id, d.handedness])).toEqual([[1, 'right'], [3, 'left'], [4, 'right']]);
+  });
+
   it('刪除後，新的骰子補進空出來的位置，編號不重複', async () => {
     const world = await worldWith(3);
     const second = world.dice()[1];

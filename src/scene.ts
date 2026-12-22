@@ -91,10 +91,16 @@ export class DiceScene {
       }
     }
     this.outline.removeFromParent();
-    for (const { id, center, quaternion } of states) {
+    for (const { id, handedness, center, quaternion } of states) {
       let object = this.dice.get(id);
       if (!object) {
-        object = new Group().add(this.model.clone());
+        const model = this.model.clone();
+        if (handedness === 'left') {
+          // 左右翻轉後再轉 90 度，等於 faces.ts 的 X 和 Z 對調
+          model.scale.x = -1;
+          model.rotation.y = Math.PI / 2;
+        }
+        object = new Group().add(model);
         this.dice.set(id, object);
         this.scene.add(object);
       }

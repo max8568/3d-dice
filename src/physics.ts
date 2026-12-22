@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Vector3 } from 'three';
 import spec from './die-spec.json';
+import type { Handedness } from './faces';
 import { MAX_DICE, SLOT_COUNT, slotPosition, type Quat, type Vec3 } from './layout';
 
 const STEP = 1 / 240;
@@ -28,12 +29,14 @@ const STILL = { x: 0, y: 0, z: 0 };
 
 export interface DieState {
   id: number;
+  handedness: Handedness;
   center: Vec3;
   quaternion: Quat;
 }
 
 interface Die {
   id: number;
+  handedness: Handedness;
   body: RAPIER.RigidBody;
 }
 
@@ -64,14 +67,14 @@ export class DiceWorld {
   }
 
   dice(): DieState[] {
-    return this.items.map(({ id, body }) => {
+    return this.items.map(({ id, handedness, body }) => {
       const center = body.translation();
       const { x, y, z, w } = body.rotation();
-      return { id, center: [center.x, center.y, center.z], quaternion: [x, y, z, w] };
+      return { id, handedness, center: [center.x, center.y, center.z], quaternion: [x, y, z, w] };
     });
   }
 
-  add(): boolean {
+  add(handedness: Handedness = 'right'): boolean {
     if (this.items.length >= MAX_DICE) return false;
     let slot = 0;
     while (slot < SLOT_COUNT && !this.isFree(slotPosition(slot))) slot++;
@@ -87,7 +90,7 @@ export class DiceWorld {
         .setRestitution(0.2),
       body,
     );
-    this.items.push({ id: this.nextId++, body });
+    this.items.push({ id: this.nextId++, handedness, body });
     return true;
   }
 

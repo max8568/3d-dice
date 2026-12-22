@@ -1,5 +1,6 @@
 import { Euler, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import spec from './die-spec.json';
+import { FACES, type Handedness } from './faces';
 import type { Quat, Vec3 } from './layout';
 import type { DieState } from './physics';
 
@@ -73,6 +74,9 @@ function farToNear(dice: DieState[], camera: Vector3) {
   return sorted;
 }
 
+const valueByAxis = (handedness: Handedness) =>
+  Object.fromEntries(FACES[handedness].map((f) => [f.axis, f.value]));
+
 export function describeDice(dice: DieState[], view: View) {
   const camera = new PerspectiveCamera(view.fov, view.width / view.height);
   camera.position.set(...view.position);
@@ -91,7 +95,7 @@ export function describeDice(dice: DieState[], view: View) {
       const euler = new Euler().setFromQuaternion(rotation, 'XYZ');
       const half = spec.edge / 2;
 
-      const visibleFaces = spec.faces.flatMap((face) => {
+      const visibleFaces = FACES[die.handedness].flatMap((face) => {
         const [normal, u, v] = [face.normal, face.u, face.v].map((a) =>
           new Vector3(...(a as Vec3)).applyQuaternion(rotation),
         );
@@ -109,6 +113,7 @@ export function describeDice(dice: DieState[], view: View) {
 
       return {
         id: die.id,
+        handedness: die.handedness,
         size: spec.edge,
         center: round3(die.center),
         rotation: {
@@ -121,6 +126,7 @@ export function describeDice(dice: DieState[], view: View) {
     drawOrder: farToNear(dice, camera.position).map((d) => d.id),
     conventions: {
       axes: 'right-handed, Y up',
+      handedness: 'order of faces 1, 2, 3 around their shared corner, seen from outside: right = counterclockwise, left = clockwise',
       quaternion: 'x, y, z, w',
       euler: 'degrees, intrinsic XYZ',
       size: 'edge length, in the same unit as center and camera',
@@ -140,7 +146,7 @@ export function describeDice(dice: DieState[], view: View) {
       bodyColor: spec.bodyColor,
       cornerRadiusPerEdge: spec.cornerRadius / spec.edge,
       pipDiameterPerEdge: spec.pipDiameter / spec.edge,
-      facesAtZeroRotation: Object.fromEntries(spec.faces.map((f) => [f.axis, f.value])),
+      facesAtZeroRotation: { right: valueByAxis('right'), left: valueByAxis('left') },
     },
   };
 }
