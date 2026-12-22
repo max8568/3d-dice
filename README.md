@@ -27,7 +27,7 @@
 
 > 這份 JSON 描述畫面上的骰子。照 `drawOrder` 的順序畫（由遠到近），每顆骰子畫出 `visibleFaces` 的每一面：`corners` 是四個角、`pips` 是點的中心，都是像素座標。點是面上的圓，直徑是邊長的 `pipDiameterPerEdge` 倍，要跟著面一起變形。
 
-`scripts/e2e.mjs` 的 `redraw()` 是照這個方法把 JSON 畫成 SVG 的範例。
+`tests/e2e.mjs` 的 `redraw()` 是照這個方法把 JSON 畫成 SVG 的範例。
 
 ## 修改
 

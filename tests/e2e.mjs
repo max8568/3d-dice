@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
 const URL = pathToFileURL('dist/index.html').href;
-const OUTPUT = 'e2e-output';
+const OUTPUT = 'tests/e2e-output';
 mkdirSync(OUTPUT, { recursive: true });
 
 const browser = await chromium.launch({ channel: 'chrome' });

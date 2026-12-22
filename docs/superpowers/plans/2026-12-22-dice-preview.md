@@ -88,7 +88,7 @@
 
 ### Task 5: Chrome 實測
 
-**Files:** Create `scripts/e2e.mjs`、`README.md`
+**Files:** Create `tests/e2e.mjs`、`README.md`
 
 各組測試互不相依，用不同的瀏覽器 context 同時執行，全部斷網並以 `file://` 開啟 `dist/index.html`。
 
