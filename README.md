@@ -4,7 +4,9 @@
 
 ## 使用
 
-點兩下 `dist/index.html` 就能開，不用連網。根目錄的 `index.html` 是開發用的原始檔，直接點開會自動跳到 `dist/index.html`。
+線上版：https://max8568.github.io/3d-dice/
+
+也可以下載後點兩下 `dist/index.html`，不用連網。根目錄的 `index.html` 是開發用的原始檔，直接點開會自動跳到 `dist/index.html`。
 
 | 操作 | 結果 |
 |---|---|
@@ -44,3 +46,5 @@ blender --background --factory-startup --python blender/make_dice.py
 ```
 
 邊長和顏色不能只改這個檔案：邊長還要改 `src/layout.ts` 的間距，顏色還要改 `blender/make_dice.py` 的材質。
+
+推到 `main` 之後，GitHub Actions 會自動更新線上版。
