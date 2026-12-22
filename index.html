@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D 骰子預覽</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+
+    <div class="bottom">
+      <div class="toolbar glass" role="toolbar" aria-label="功能列">
+        <button id="add" type="button">新增骰子</button>
+        <button id="remove" type="button">刪除骰子</button>
+        <span class="divider"></span>
+        <span class="label">縮放</span>
+        <button id="zoom-out" type="button" class="square" aria-label="縮小">−</button>
+        <button id="zoom-in" type="button" class="square" aria-label="放大">+</button>
+      </div>
+      <ul class="hints glass" aria-label="按鍵說明">
+        <li><kbd>左鍵</kbd> 轉動</li>
+        <li><kbd>左鍵</kbd>+<kbd>X/Y/Z</kbd> 單軸轉動</li>
+        <li><kbd>左鍵</kbd>+<kbd>Ctrl</kbd> 移動</li>
+        <li><kbd>左鍵</kbd>+<kbd>Ctrl</kbd>+<kbd>X/Y/Z</kbd> 單軸移動</li>
+        <li><kbd>右鍵</kbd> 平移畫面</li>
+        <li><kbd>滾輪</kbd>或<kbd>中鍵</kbd> 縮放</li>
+      </ul>
+    </div>
+
+    <aside class="panel glass">
+      <header>
+        <h1>骰子 JSON</h1>
+        <button id="copy" type="button">複製 JSON</button>
+      </header>
+      <pre id="json" tabindex="0"></pre>
+    </aside>
+
+    <!-- 根目錄的 index.html 直接點開時，main.ts 會載入失敗，所以用 onerror 改開 dist/index.html；build 會移除 onerror -->
+    <script
+      type="module"
+      src="/src/main.ts"
+      onerror="if (location.protocol === 'file:') location.replace('dist/index.html')"
+    ></script>
+  </body>
+</html>
