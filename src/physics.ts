@@ -37,6 +37,9 @@ interface Die {
   body: RAPIER.RigidBody;
 }
 
+/** 物理引擎只能載入一次；RAPIER.init() 在載入完成前再呼叫，會載入第二份。 */
+let engine: Promise<void> | undefined;
+
 export class DiceWorld {
   private readonly world = new RAPIER.World({ x: 0, y: 0, z: 0 });
   private readonly shape = new RAPIER.RoundCuboid(CORE, CORE, CORE, spec.cornerRadius);
@@ -50,7 +53,8 @@ export class DiceWorld {
   private target: Vector3 | undefined;
 
   static async create() {
-    await RAPIER.init();
+    engine ??= RAPIER.init();
+    await engine;
     return new DiceWorld();
   }
 
